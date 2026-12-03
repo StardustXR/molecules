@@ -529,12 +529,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "fnv"
-version = "1.0.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3f9eec918d3f24069decb9af1554cad7c880e2da24a9afd88aca000531ab82c1"
-
-[[package]]
 name = "foldhash"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -686,9 +680,9 @@ dependencies = [
 
 [[package]]
 name = "gluon-ipc"
-version = "0.1.1"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9f678c9eb6a669631f143f944bd24720a06a263086b757135b3d4c4f10a1730e"
+checksum = "9f2636e2f7a575465720764c2b78a03504999c4f67a1be042e313561905f492f"
 dependencies = [
  "bitflags",
  "gluon-ipc-derive",
@@ -700,9 +694,9 @@ dependencies = [
 
 [[package]]
 name = "gluon-ipc-codegen"
-version = "0.1.1"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4ad349441f18dcf4d4fb487eef89e261c9a5f1d1e3166811a846dcf936a6076d"
+checksum = "0037da68da5c578349ba670c20b8bba08b583b221b1f82567ab1c84a026c371c"
 dependencies = [
  "convert_case",
  "gluon-ipc",
@@ -715,9 +709,9 @@ dependencies = [
 
 [[package]]
 name = "gluon-ipc-derive"
-version = "0.1.1"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "74ed802cf2a46b8a9644dd4f6d3dc29dc8c01658e73b11b5955371105d6255d5"
+checksum = "3a30c89448f53589313fc4b6642541883d74fd559e83eeadb09011e61ef429a0"
 dependencies = [
  "quote",
  "syn 2.0.117",
@@ -725,13 +719,12 @@ dependencies = [
 
 [[package]]
 name = "gluon-ipc-parser"
-version = "0.1.1"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5a91d064e854bfd84a829b6d863cbae9173521e46d18ed42db23c3b6a01f2ae2"
+checksum = "af62b48079122439114f1b7825d22a7dc8fcb2c0fce2921ce50533f3c4514fab"
 dependencies = [
  "ansi_term",
  "chumsky",
- "convert_case",
 ]
 
 [[package]]
@@ -1350,13 +1343,12 @@ dependencies = [
 
 [[package]]
 name = "stardust-xr-fusion"
-version = "0.53.0-rc.1"
+version = "0.53.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "779073e169bdad18e90ad8a4b2d8a6a062352400811caf5d70b292128d7165da"
+checksum = "3ab75ff24154e92b9d96537b5b0120b51f407851987d73f3ffd9e067792bb4de"
 dependencies = [
  "glam",
  "gluon-ipc",
- "parking_lot",
  "rustix",
  "stardust-xr-protocol",
  "thiserror",
@@ -1367,7 +1359,7 @@ dependencies = [
 
 [[package]]
 name = "stardust-xr-molecules"
-version = "0.53.0-rc.1"
+version = "0.53.0-rc.2"
 dependencies = [
  "clap",
  "futures",
@@ -1393,7 +1385,7 @@ dependencies = [
 
 [[package]]
 name = "stardust-xr-molecules-protocols"
-version = "0.53.0-rc.1"
+version = "0.53.0-rc.2"
 dependencies = [
  "gluon-ipc",
  "gluon-ipc-codegen",
@@ -1404,11 +1396,10 @@ dependencies = [
 
 [[package]]
 name = "stardust-xr-protocol"
-version = "0.53.0-rc.1"
+version = "0.53.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "11e3d92629921194c6226779e48bad2c47a5cd7822e48229f545a3e371ca3d22"
+checksum = "d9a8a0cd5015d59157c8cddcb95520110de904909c414d3ffd115f5cce15419a"
 dependencies = [
- "fnv",
  "glam",
  "gluon-ipc",
  "gluon-ipc-codegen",
