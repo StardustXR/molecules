@@ -1005,7 +1005,7 @@ async fn photo(
 
 	// the server drops a draw on the floor if the dmatex hasn't reached bevy yet
 	let mut frames = client.frame_receiver();
-	for _ in 0..3 {
+	for _ in 0..30 {
 		let _ = frames.recv().await;
 	}
 	unsafe { timeline.signal(1) }.map_err(|e| e.to_string())?;
