@@ -21,7 +21,7 @@ async fn main() {
 	let (client, root) = Client::connect(&[&project_local_resources!("res")])
 		.await
 		.unwrap();
-	let (_root_spatial, root_ref) = Spatial::new(&client, &root, Transform::IDENTITY)
+	let (_root_spatial, root_ref) = Spatial::new(&client, &root.spatial_ref, Transform::IDENTITY)
 		.await
 		.unwrap();
 
@@ -41,7 +41,7 @@ async fn main() {
 	.unwrap();
 
 	let bounds = content_spatial
-		.get_relative_bounding_box(content_ref)
+		.get_bounding_box(content_ref)
 		.await
 		.unwrap()
 		.unwrap();

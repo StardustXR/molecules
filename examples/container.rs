@@ -52,7 +52,9 @@ impl GrabBox {
 		)
 		.await?;
 		grabbable.set_pose(position, Quat::IDENTITY);
-		content.set_parent(grabbable.content_parent().spatial_ref().await?)?;
+		let content_parent = grabbable.content_parent().spatial_ref().await?;
+		content.set_parent(content_parent.clone())?;
+		content.set_transform(content_parent, Transform::IDENTITY)?;
 
 		let outline: Vec<Line> = shape(Shape::Box { size: size.into() })
 			.into_iter()
@@ -164,7 +166,7 @@ async fn main() {
 		.with_env_filter(EnvFilter::from_default_env())
 		.init();
 	let (client, root) = Client::connect(&[]).await.unwrap();
-	let (_root_spatial, root_ref) = Spatial::new(&client, &root, Transform::IDENTITY)
+	let (_root_spatial, root_ref) = Spatial::new(&client, &root.spatial_ref, Transform::IDENTITY)
 		.await
 		.unwrap();
 
@@ -187,7 +189,7 @@ async fn main() {
 	let _container = Container::new(&container_queryable).await.unwrap();
 
 	let (containable_root, containable_root_ref) =
-		Spatial::new(&client, &root_ref, Transform::IDENTITY)
+		Spatial::new_floating(&client, &root_ref, Transform::IDENTITY)
 			.await
 			.unwrap();
 	let mut containable_box = GrabBox::new(
@@ -202,7 +204,7 @@ async fn main() {
 	let containable = Containable::new(
 		&client,
 		containable_root,
-		root_ref.clone(),
+		None,
 		containable_box
 			.grabbable
 			.content_parent()

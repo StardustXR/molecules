@@ -62,7 +62,7 @@ impl gluon_ipc::RefExt for Transformable {
 }
 impl Transformable {
     ///Transform this object by this partial transform relative to the provided spatialref (adds to the existing transform)
-    pub fn offset_relative_transform(
+    pub fn offset_transform(
         &self,
         reference: impl Into<stardust_xr_protocol::spatial::SpatialRef>,
         offset_transform: impl Into<stardust_xr_protocol::spatial::PartialTransform>,
@@ -71,8 +71,8 @@ impl Transformable {
         let offset_transform: stardust_xr_protocol::spatial::PartialTransform = offset_transform
             .into();
         tracing::trace!(
-            interface = "Transformable", method = "offset_relative_transform", ?
-            reference, ? offset_transform, "→"
+            interface = "Transformable", method = "offset_transform", ? reference, ?
+            offset_transform, "→"
         );
         let mut gluon_builder = gluon_ipc::DataBuilder::new();
         reference.write(&mut gluon_builder)?;
@@ -81,7 +81,7 @@ impl Transformable {
         Ok(())
     }
     ///Set the transform this object relative to the provided spatialref
-    pub fn set_relative_transform(
+    pub fn set_transform(
         &self,
         reference: impl Into<stardust_xr_protocol::spatial::SpatialRef>,
         transform: impl Into<stardust_xr_protocol::spatial::PartialTransform>,
@@ -90,8 +90,8 @@ impl Transformable {
         let transform: stardust_xr_protocol::spatial::PartialTransform = transform
             .into();
         tracing::trace!(
-            interface = "Transformable", method = "set_relative_transform", ? reference,
-            ? transform, "→"
+            interface = "Transformable", method = "set_transform", ? reference, ?
+            transform, "→"
         );
         let mut gluon_builder = gluon_ipc::DataBuilder::new();
         reference.write(&mut gluon_builder)?;
@@ -133,14 +133,14 @@ impl Eq for Transformable {}
 ///Interface for moving other objects
 pub trait TransformableHandler: gluon_ipc::Handler + Send + Sync + 'static {
     ///Transform this object by this partial transform relative to the provided spatialref (adds to the existing transform)
-    fn offset_relative_transform(
+    fn offset_transform(
         &self,
         _ctx: gluon_ipc::Context,
         reference: stardust_xr_protocol::spatial::SpatialRef,
         offset_transform: stardust_xr_protocol::spatial::PartialTransform,
     ) -> impl Future<Output = ()> + Send + Sync;
     ///Set the transform this object relative to the provided spatialref
-    fn set_relative_transform(
+    fn set_transform(
         &self,
         _ctx: gluon_ipc::Context,
         reference: stardust_xr_protocol::spatial::SpatialRef,
@@ -160,20 +160,15 @@ pub trait TransformableHandler: gluon_ipc::Handler + Send + Sync + 'static {
                         &mut gluon_data,
                     )?;
                     tracing::trace!(
-                        interface = "Transformable", method =
-                        "offset_relative_transform", ? param_reference, ?
-                        param_offset_transform, "dispatching"
+                        interface = "Transformable", method = "offset_transform", ?
+                        param_reference, ? param_offset_transform, "dispatching"
                     );
                     drop(gluon_data);
-                    self.offset_relative_transform(
-                            ctx,
-                            param_reference,
-                            param_offset_transform,
-                        )
+                    self.offset_transform(ctx, param_reference, param_offset_transform)
                         .instrument(
                             tracing::trace_span!(
                                 "dispatching", interface = "Transformable", method =
-                                "offset_relative_transform", method_id = 8u32
+                                "offset_transform", method_id = 8u32
                             ),
                         )
                         .await;
@@ -182,15 +177,15 @@ pub trait TransformableHandler: gluon_ipc::Handler + Send + Sync + 'static {
                     let param_reference = gluon_ipc::Convertable::read(&mut gluon_data)?;
                     let param_transform = gluon_ipc::Convertable::read(&mut gluon_data)?;
                     tracing::trace!(
-                        interface = "Transformable", method = "set_relative_transform", ?
+                        interface = "Transformable", method = "set_transform", ?
                         param_reference, ? param_transform, "dispatching"
                     );
                     drop(gluon_data);
-                    self.set_relative_transform(ctx, param_reference, param_transform)
+                    self.set_transform(ctx, param_reference, param_transform)
                         .instrument(
                             tracing::trace_span!(
                                 "dispatching", interface = "Transformable", method =
-                                "set_relative_transform", method_id = 9u32
+                                "set_transform", method_id = 9u32
                             ),
                         )
                         .await;

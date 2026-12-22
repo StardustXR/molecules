@@ -40,12 +40,12 @@ impl Containable {
 	pub async fn new<H: ClientHandler>(
 		client: &Client<H>,
 		containable_spatial: Spatial,
-		original_parent: SpatialRef,
+		original_parent: impl Into<Option<SpatialRef>>,
 		reference_space: SpatialRef,
 		evaluator: impl Fn(&Containers) -> Option<SpatialRef> + Send + Sync + 'static,
 	) -> Result<Self> {
 		let (containable, containable_ref) = PointsQueryHandler::new_node(ContainableInner {
-			original_parent,
+			original_parent: original_parent.into(),
 			spatial: containable_spatial,
 			evaluator: Box::new(evaluator),
 			current_container: Mutex::new(None),
@@ -94,7 +94,8 @@ type Evaluator = Box<dyn Fn(&Containers) -> Option<SpatialRef> + Send + Sync>;
 
 #[derive(gluon_ipc::Handler)]
 struct ContainableInner {
-	original_parent: SpatialRef,
+	/// none means it was floating
+	original_parent: Option<SpatialRef>,
 	spatial: Spatial,
 	evaluator: Evaluator,
 	current_container: Mutex<Option<SpatialRef>>,
@@ -115,8 +116,8 @@ impl ContainableInner {
 		if target_spatial.as_ref() != current_container.as_ref() {
 			let new_spatial = target_spatial
 				.clone()
-				.unwrap_or_else(|| self.original_parent.clone());
-			let _ = self.spatial.set_parent_in_place(new_spatial);
+				.or_else(|| self.original_parent.clone());
+			let _ = self.spatial.set_parent(new_spatial);
 			*current_container = target_spatial;
 		}
 	}

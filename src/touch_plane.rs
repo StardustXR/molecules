@@ -136,7 +136,7 @@ impl TouchPlane {
 	}
 	pub fn set_thickness(&mut self, thickness: f32) {
 		self.thickness = thickness;
-		let _ = self.field_spatial.set_relative_transform(
+		let _ = self.field_spatial.set_transform(
 			self.root_ref.clone(),
 			Transform::from_translation([0.0, 0.0, thickness * -0.5]),
 		);

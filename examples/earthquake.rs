@@ -219,7 +219,7 @@ async fn main() {
 		.with_env_filter(EnvFilter::from_default_env())
 		.init();
 	let (client, root) = Client::connect(&[]).await.unwrap();
-	let (root_spatial, root_ref) = Spatial::new(&client, &root, Transform::IDENTITY)
+	let (root_spatial, root_ref) = Spatial::new(&client, &root.spatial_ref, Transform::IDENTITY)
 		.await
 		.unwrap();
 

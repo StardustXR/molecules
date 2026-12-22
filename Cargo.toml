@@ -38,7 +38,8 @@ version = "0.3.0"
 
 [dependencies.stardust-xr-fusion]
 version = "0.53.0"
-# git = "https://github.com/StardustXR/core.git"
+git = "https://github.com/StardustXR/core.git"
+branch = "refactor/floating-spatial"
 
 [dependencies.stardust-xr-molecules-protocols]
 version = "0.53.0"
@@ -48,7 +49,7 @@ path = "protocols"
 clap = { version = "4.6.7", features = ["derive"] }
 gbm = { version = "0.18.0", default-features = false }
 png = "0.18.1"
-stardust-xr-protocol = "0.53.0"
+stardust-xr-protocol = { version = "0.53.0", git = "https://github.com/StardustXR/core.git", branch = "refactor/floating-spatial" }
 timeline_syncobj = { version = "0.2", features = ["tokio"] }
 tokio = { version = "1.38.0", features = ["full"] }
 tracing-subscriber = { version = "0.3.18", features = ["env-filter"] }

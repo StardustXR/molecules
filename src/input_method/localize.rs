@@ -20,7 +20,7 @@ pub async fn localize(
 	input: &InputDataType,
 ) -> Option<SpatialData> {
 	let transform = spatials
-		.get_relative_transform(handler_spatial.clone(), from.clone())
+		.get_transform(handler_spatial.clone(), from.clone())
 		.await
 		.ok()?
 		.ok()?;

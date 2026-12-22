@@ -4,9 +4,9 @@ import "org.stardustxr.Types" as types
 /// Interface for moving other objects
 interface Transformable {
 	/// Transform this object by this partial transform relative to the provided spatialref (adds to the existing transform)
-	offset_relative_transform(reference: Ref<spatial::SpatialRef>, offset_transform: spatial::PartialTransform)
+	offset_transform(reference: Ref<spatial::SpatialRef>, offset_transform: spatial::PartialTransform)
 	/// Set the transform this object relative to the provided spatialref
-	set_relative_transform(reference: Ref<spatial::SpatialRef>, transform: spatial::PartialTransform)
+	set_transform(reference: Ref<spatial::SpatialRef>, transform: spatial::PartialTransform)
 }
 
 /// Interface for moving other objects

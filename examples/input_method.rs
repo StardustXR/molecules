@@ -89,7 +89,7 @@ async fn main() {
 	tracing_subscriber::fmt::init();
 	let (client, root) = Client::connect(&[]).await.unwrap();
 
-	let (spatial, spatial_ref) = Spatial::new(&client, &root, Transform::IDENTITY)
+	let (spatial, spatial_ref) = Spatial::new(&client, &root.spatial_ref, Transform::IDENTITY)
 		.await
 		.unwrap();
 
@@ -129,8 +129,8 @@ async fn main() {
 
 		let angle = elapsed / PERIOD * std::f32::consts::TAU;
 		let position = [angle.cos() * RADIUS, 0.0, angle.sin() * RADIUS];
-		let _ = spatial.set_relative_transform(
-			root.clone(),
+		let _ = spatial.set_transform(
+			root.spatial_ref.clone(),
 			PartialTransform {
 				translation: Some(position.into()),
 				rotation: None,

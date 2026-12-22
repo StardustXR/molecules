@@ -271,7 +271,7 @@ impl Grabbable {
 	/// this pose is relative to the spatial returned by [`Self::pose_ref_space`]
 	pub fn set_pose(&mut self, pos: Vec3, rot: Quat) {
 		self.pose = Affine3A::from_rotation_translation(rot, pos);
-		let _ = self.content_parent.set_relative_transform(
+		let _ = self.content_parent.set_transform(
 			self.pose_ref_space().clone(),
 			Transform::from_translation_rotation(pos, rot),
 		);
@@ -284,11 +284,12 @@ impl UIElement for Grabbable {
 		events_handled |= grabbable_events;
 		if let Some((poseable, _)) = &mut self.poseable
 			&& let Some(transform) = poseable.try_recv()
-			&& !self.grab_action().actor_acting() {
-				events_handled = true;
-				// scale shouldn't be changed by poseable anyway
-				self.set_pose(transform.translation.into(), transform.rotation.into());
-			}
+			&& !self.grab_action().actor_acting()
+		{
+			events_handled = true;
+			// scale shouldn't be changed by poseable anyway
+			self.set_pose(transform.translation.into(), transform.rotation.into());
+		}
 		if grabbable_events
 			&& self.grab_action().actor_stopped()
 			&& let Some(containable) = self.containable.as_ref().map(|c| c.containable.clone())
@@ -358,7 +359,7 @@ impl Grabbable {
 			};
 
 			let (_, new_rotation, new_position) = self.pose.to_scale_rotation_translation();
-			let _ = self.content_parent.set_relative_transform(
+			let _ = self.content_parent.set_transform(
 				self.pose_ref_space().clone(),
 				Transform::from_translation_rotation(new_position, new_rotation),
 			);
@@ -404,7 +405,7 @@ impl FrameSensitive for Grabbable {
 			if self.linear_velocity.is_some() || self.angular_velocity.is_some() {
 				self.prev_pose = self.pose;
 				let (_, rotation, translation) = self.pose.to_scale_rotation_translation();
-				let _ = self.content_parent.set_relative_transform(
+				let _ = self.content_parent.set_transform(
 					self.pose_ref_space().clone(),
 					Transform::from_translation_rotation(translation, rotation),
 				);
@@ -424,10 +425,7 @@ impl VisualDebug for Grabbable {
 				let Ok(content_parent_ref) = content_parent.spatial_ref().await else {
 					return;
 				};
-				if let Ok(Ok(bounds)) = content_parent
-					.get_relative_bounding_box(content_parent_ref)
-					.await
-				{
+				if let Ok(Ok(bounds)) = content_parent.get_bounding_box(content_parent_ref).await {
 					let _ = content_lines.set_lines(
 						bounding_box(bounds)
 							.into_iter()

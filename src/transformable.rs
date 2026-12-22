@@ -1,13 +1,13 @@
-use futures::FutureExt;
-use tokio::sync::{Mutex, Notify};
+use tokio::sync::{Mutex, watch};
 
 use std::sync::Arc;
 
+use glam::{Quat, Vec3};
 use gluon_ipc::Handler;
 use stardust_xr_fusion::{
 	client::{Client, ClientHandler},
 	query::{QueryableExt, QueryableInterface, QueryableObject},
-	spatial::{PartialTransform, Spatial, SpatialInterface, SpatialRef, Transform},
+	spatial::{PartialTransform, Spatial, SpatialExt, SpatialInterface, SpatialRef, Transform},
 	types::{Posef, QuatF, Vec3F},
 };
 use stardust_xr_molecules_protocols::transformable::{
@@ -27,8 +27,7 @@ pub struct TransformableInterfaces {
 	_rotatable_node: Option<QueryableInterface>,
 	_scalable_node: Option<QueryableInterface>,
 	_poseable_node: Option<QueryableInterface>,
-	transform: Arc<Mutex<Option<Transform>>>,
-	transform_updated: Arc<Notify>,
+	pending: watch::Sender<Option<Transform>>,
 }
 pub struct TransformableSpatialInterfaces {
 	_task: AbortOnDrop,
@@ -42,12 +41,16 @@ impl TransformableSpatialInterfaces {
 		rotation: bool,
 		scale: bool,
 	) -> Self {
-		// TODO: maybe figure out something better than the client root here?
+		// TODO: remove these unwraps
+		let spatial_ref = spatial.spatial_ref().await.unwrap();
+		let (_, ref_space) = Spatial::new_floating(client, &spatial_ref, Transform::IDENTITY)
+			.await
+			.unwrap();
 		Self::new_with_ref_space(
 			client.spatial_interface(),
 			obj,
 			spatial,
-			client.root(),
+			&ref_space,
 			translation,
 			rotation,
 			scale,
@@ -80,7 +83,7 @@ impl TransformableSpatialInterfaces {
 		let _task = tokio::spawn(async move {
 			loop {
 				let t = interfaces.recv().await;
-				_ = spatial.set_relative_transform(ref_space.clone(), t);
+				_ = spatial.set_transform(ref_space.clone(), t);
 			}
 		})
 		.into();
@@ -110,16 +113,12 @@ impl TransformableInterfaces {
 		.await
 	}
 	pub fn try_recv(&mut self) -> Option<Transform> {
-		let lock = self.transform.try_lock().ok();
-		// consume any remainding permits on the notify
-		tokio::task::unconstrained(self.transform_updated.notified()).now_or_never();
-		lock.and_then(|mut v| v.take())
+		self.pending.send_replace(None)
 	}
 	pub async fn recv(&mut self) -> Transform {
-		self.transform_updated.notified().await;
-		// this unwrap should be fine since we only trigger the notify after setting the transform,
-		// and we never unset it except in try_recv and this recv, which both consume permits
-		self.transform.lock().await.unwrap()
+		let _ = self.pending.subscribe().wait_for(Option::is_some).await;
+		// only try_recv and this empty it, and both need &mut self
+		self.pending.send_replace(None).unwrap()
 	}
 	pub async fn new_with_interface(
 		spatial_interface: &SpatialInterface,
@@ -131,17 +130,17 @@ impl TransformableInterfaces {
 		scale: bool,
 	) -> Self {
 		let core = TransformableCore {
-			transform: Arc::new(Mutex::new(None)),
+			pending: watch::Sender::new(None),
+			write_order: Arc::default(),
 			target_spatial: spatial.clone(),
 			reference_space: reference_space.clone(),
 			si: spatial_interface.clone(),
-			transform_updated: Arc::default(),
 		};
 		// let _transformable_node = todo!();
 		let _transformable_node = if translation
 			&& rotation
-			&& scale && let Ok(v) =
-			TransformableInner(core.clone()).to_service()
+			&& scale
+			&& let Ok(v) = TransformableInner(core.clone()).to_service()
 			&& let Ok(v) = QueryableExt::add_interface(obj, v.proxy())
 				.await
 				.inspect_err(|err| error!("failed to create Transformable node: {err}"))
@@ -152,8 +151,8 @@ impl TransformableInterfaces {
 		};
 		let _translatable_node = if translation
 			&& rotation
-			&& scale && let Ok(v) =
-			TranslatableInner(core.clone()).to_service()
+			&& scale
+			&& let Ok(v) = TranslatableInner(core.clone()).to_service()
 			&& let Ok(v) = QueryableExt::add_interface(obj, v.proxy())
 				.await
 				.inspect_err(|err| error!("failed to create Translatable node: {err}"))
@@ -199,58 +198,66 @@ impl TransformableInterfaces {
 			_rotatable_node,
 			_scalable_node,
 			_poseable_node,
-			transform: core.transform.clone(),
-			transform_updated: core.transform_updated.clone(),
+			pending: core.pending,
 		}
 	}
 }
 
 #[derive(Debug, Clone)]
 struct TransformableCore {
-	transform: Arc<Mutex<Option<Transform>>>,
+	pending: watch::Sender<Option<Transform>>,
+	/// keeps offsets from reading the same pose and losing one
+	write_order: Arc<Mutex<()>>,
 	target_spatial: SpatialRef,
 	reference_space: SpatialRef,
 	si: SpatialInterface,
-	transform_updated: Arc<Notify>,
 }
 impl TransformableCore {
 	async fn offset(&self, reference: SpatialRef, offset: PartialTransform) {
-		let mut lock = self.transform.lock().await;
+		let _order = self.write_order.lock().await;
 		let Ok(Ok(v)) = self
 			.si
-			.get_relative_transform(self.reference_space.clone(), reference)
+			.get_transform(self.reference_space.clone(), reference)
 			.await
 		else {
 			return;
 		};
-		let transform = if let Some(lock) = lock.as_ref() {
-			*lock
+		let pending = *self.pending.borrow();
+		let transform = if let Some(t) = pending {
+			t
 		} else {
 			let Ok(Ok(v)) = self
 				.si
-				.get_relative_transform(self.reference_space.clone(), self.target_spatial.clone())
+				.get_transform(self.reference_space.clone(), self.target_spatial.clone())
 				.await
 			else {
 				return;
 			};
 			v
 		};
-		let transform = transform * (v * offset);
-		lock.replace(transform);
-		self.transform_updated.notify_one();
+		let current = v.inverse() * transform;
+		let transform = v * Transform {
+			translation: (Vec3::from(current.translation)
+				+ offset.translation.map_or(Vec3::ZERO, Vec3::from))
+			.into(),
+			rotation: (offset.rotation.map_or(Quat::IDENTITY, Quat::from)
+				* Quat::from(current.rotation))
+			.into(),
+			scale: (Vec3::from(current.scale) * offset.scale.map_or(Vec3::ONE, Vec3::from)).into(),
+		};
+		self.pending.send_replace(Some(transform));
 	}
 	async fn set(&self, reference: SpatialRef, transform: PartialTransform) {
-		let mut lock = self.transform.lock().await;
+		let _order = self.write_order.lock().await;
 		let Ok(Ok(v)) = self
 			.si
-			.get_relative_transform(self.reference_space.clone(), reference)
+			.get_transform(self.reference_space.clone(), reference)
 			.await
 		else {
 			return;
 		};
 		let transform = v * transform;
-		lock.replace(transform);
-		self.transform_updated.notify_one();
+		self.pending.send_replace(Some(transform));
 	}
 }
 
@@ -283,8 +290,8 @@ transformable!(
 	TransformableInner,
 	TransformableHandler,
 	PartialTransform,
-	offset_relative_transform,
-	set_relative_transform,
+	offset_transform,
+	set_transform,
 	|v| v
 );
 transformable!(

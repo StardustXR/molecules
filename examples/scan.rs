@@ -292,23 +292,24 @@ async fn main() -> ExitCode {
 
 async fn run(cli: Cli) -> Result<(), String> {
 	let (client, root) = Client::connect(&[]).await.map_err(|e| e.to_string())?;
+	let root = &root.spatial_ref;
 	let mut sketch = Sketch::default();
 	match cli.command {
 		Some(Command::Photo { .. } | Command::Erase) => {
-			return execute(&client, &root, &mut BTreeMap::new(), &mut sketch, &cli).await;
+			return execute(&client, root, &mut BTreeMap::new(), &mut sketch, &cli).await;
 		}
 		Some(Command::Line { .. }) => {
-			execute(&client, &root, &mut BTreeMap::new(), &mut sketch, &cli).await?;
+			execute(&client, root, &mut BTreeMap::new(), &mut sketch, &cli).await?;
 			println!("holding it up until ctrl-c");
 			let _ = tokio::signal::ctrl_c().await;
 			return Ok(());
 		}
 		_ => (),
 	}
-	let (_queries, events, mut found) = collect(&client, &root, &cli).await?;
+	let (_queries, events, mut found) = collect(&client, root, &cli).await?;
 	match cli.command {
-		Some(Command::Shell) => shell(&client, &root, found, events).await,
-		_ => execute(&client, &root, &mut found, &mut sketch, &cli).await,
+		Some(Command::Shell) => shell(&client, root, found, events).await,
+		_ => execute(&client, root, &mut found, &mut sketch, &cli).await,
 	}
 }
 
@@ -814,9 +815,9 @@ fn call(
 				scale: scale.map(|s| Vec3::from_slice(&s).into()),
 			};
 			sent(if offset {
-				t.offset_relative_transform(root, partial)
+				t.offset_transform(root, partial)
 			} else {
-				t.set_relative_transform(root, partial)
+				t.set_transform(root, partial)
 			})?;
 			Ok(format!("transformed {id}"))
 		}
@@ -851,7 +852,7 @@ async fn animate(
 	let target = proxy::<tf::Poseable>(found, id)?;
 	let start = client
 		.spatial_interface()
-		.get_relative_transform(root.clone(), found[&id].spatial.clone())
+		.get_transform(root.clone(), found[&id].spatial.clone())
 		.await
 		.map_err(|e| e.to_string())?
 		.map_err(|e| format!("couldn't read its pose: {e:?}"))?;
@@ -1075,7 +1076,7 @@ async fn fetch_transforms(
 	for f in found.values_mut() {
 		let t = client
 			.spatial_interface()
-			.get_relative_transform(root.clone(), f.spatial.clone())
+			.get_transform(root.clone(), f.spatial.clone())
 			.await;
 		f.transform = Some(match t {
 			Ok(Ok(t)) => Ok(t),
@@ -1094,7 +1095,7 @@ async fn fetch_bounds(
 	for f in found.values_mut() {
 		let b = client
 			.spatial_interface()
-			.get_relative_bounding_box(root.clone(), f.spatial.clone())
+			.get_bounding_box(root.clone(), f.spatial.clone())
 			.await;
 		f.bounds = Some(match b {
 			Ok(Ok(b)) => Ok(b),

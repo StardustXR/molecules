@@ -1298,8 +1298,7 @@ dependencies = [
 [[package]]
 name = "stardust-xr-fusion"
 version = "0.53.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2718c3b14e41431566f5a51d801b0917c7d4112179f95afdb69309718fdeea49"
+source = "git+https://github.com/StardustXR/core.git?branch=refactor%2Ffloating-spatial#69d9061e5b93cada8606219d80883a0abd8eedb3"
 dependencies = [
  "glam",
  "gluon-ipc",
@@ -1351,8 +1350,7 @@ dependencies = [
 [[package]]
 name = "stardust-xr-protocol"
 version = "0.53.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "516f402e394bb203ef93ed7c5feaa60669ce47d1bc28743449ceb2206423949a"
+source = "git+https://github.com/StardustXR/core.git?branch=refactor%2Ffloating-spatial#69d9061e5b93cada8606219d80883a0abd8eedb3"
 dependencies = [
  "glam",
  "gluon-ipc",
