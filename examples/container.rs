@@ -10,7 +10,7 @@ use stardust_xr_fusion::{
 	types::{Color, Vec3F, rgba_linear},
 };
 use stardust_xr_molecules::{
-	FrameSensitive, UIElement,
+	UIElement,
 	container::{Containable, Container},
 	grabbable::{Grabbable, GrabbableSettings, PointerMode},
 	input_action::InputSnapshot,
@@ -226,12 +226,10 @@ async fn main() {
 
 	let mut frame_receiver = client.frame_receiver();
 	loop {
-		let info = frame_receiver.recv().await.unwrap();
+		frame_receiver.recv().await.unwrap();
 
 		container_box.update();
-		container_box.grabbable.frame(&info);
 		containable_box.update();
-		containable_box.grabbable.frame(&info);
 		if containable_box.grabbable.grab_action().actor_stopped() {
 			containable.reparent().await;
 		}

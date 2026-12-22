@@ -8,7 +8,7 @@ use stardust_xr_fusion::{
 	types::Resource,
 };
 use stardust_xr_molecules::{
-	DebugSettings, FrameSensitive, UIElement, VisualDebug,
+	DebugSettings, UIElement, VisualDebug,
 	grabbable::{Grabbable, GrabbableSettings, PointerMode},
 };
 use tracing_subscriber::EnvFilter;
@@ -77,12 +77,7 @@ async fn main() {
 
 	let mut frame_receiver = client.frame_receiver();
 	loop {
-		let info = frame_receiver.recv().await.unwrap();
-
+		frame_receiver.recv().await.unwrap();
 		grabbable.handle_events();
-		if grabbable.grab_action().actor_stopped() {
-			grabbable.set_pose(glam::Vec3::ZERO, glam::Quat::IDENTITY);
-		}
-		grabbable.frame(&info);
 	}
 }

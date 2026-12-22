@@ -1,5 +1,5 @@
 use crate::{
-	FrameSensitive, UIElement, VisualDebug,
+	UIElement, VisualDebug,
 	container::Containable,
 	input_action::{InputQueue, InputSnapshot, SingleAction, grab_pinch_interact},
 	lines::{LineExt, axes, bounding_box},
@@ -8,7 +8,7 @@ use crate::{
 use glam::{Affine3A, Quat, Vec3, vec3};
 use stardust_xr_fusion::{
 	Result,
-	client::{Client, ClientHandler, FrameInfo},
+	client::{Client, ClientHandler},
 	drawable::{Lines, LinesExt},
 	fields::Field,
 	query::{QueryableExt, QueryableObject},
@@ -16,7 +16,7 @@ use stardust_xr_fusion::{
 	suis::InputDataType,
 };
 use std::{f32::consts::PI, sync::Arc};
-use tracing::{debug, trace};
+use tracing::debug;
 
 fn swing_direction(direction: Vec3) -> Quat {
 	let pitch = direction.y.asin();
@@ -32,16 +32,8 @@ pub enum PointerMode {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub struct MomentumSettings {
-	pub drag: f32,
-	pub threshold: f32,
-}
-
-#[derive(Debug, Clone, Copy)]
 pub struct GrabbableSettings {
 	pub max_distance: f32,
-	pub linear_momentum: Option<MomentumSettings>,
-	pub angular_momentum: Option<MomentumSettings>,
 	pub pointer_mode: PointerMode,
 	pub containable: bool,
 	pub poseable: bool,
@@ -50,16 +42,6 @@ impl Default for GrabbableSettings {
 	fn default() -> Self {
 		Self {
 			max_distance: 0.05,
-			// MomentumSettings {
-			// 	drag: 8.0,
-			// 	threshold: 0.01,
-			// }
-			linear_momentum: None,
-			// MomentumSettings {
-			// 	drag: 15.0,
-			// 	threshold: 0.2,
-			// }
-			angular_momentum: None,
 			pointer_mode: PointerMode::Parent,
 			containable: true,
 			poseable: true,
@@ -78,15 +60,11 @@ pub struct Grabbable {
 	root_lines: Lines,
 	pub settings: GrabbableSettings,
 
-	prev_pose: Affine3A,
 	relative_transform: Affine3A,
 	pose: Affine3A,
 
 	containable: Option<ContainableState>,
 	poseable: Option<(TransformableInterfaces, QueryableObject)>,
-
-	linear_velocity: Option<Vec3>,
-	angular_velocity: Option<(Vec3, f32)>,
 }
 struct ContainableState {
 	containable: Arc<Containable>,
@@ -174,74 +152,11 @@ impl Grabbable {
 			content_lines,
 			root_lines,
 			settings,
-			prev_pose: pose,
 			relative_transform: Affine3A::IDENTITY,
 			pose,
-			linear_velocity: None,
-			angular_velocity: None,
 			containable,
 			poseable,
 		})
-	}
-
-	const LINEAR_VELOCITY_STOP_THRESHOLD: f32 = 0.001;
-	fn apply_linear_momentum(&mut self, info: &FrameInfo, settings: MomentumSettings) {
-		let Some(velocity) = &mut self.linear_velocity else {
-			return;
-		};
-		let delta = info.delta;
-		if velocity.length_squared() < Self::LINEAR_VELOCITY_STOP_THRESHOLD {
-			self.linear_velocity.take();
-		} else {
-			*velocity *= (1.0 - settings.drag * delta).clamp(0.0, 1.0);
-			self.pose = Affine3A::from_translation(*velocity * delta) * self.pose;
-			trace!(?velocity, "linear momentum");
-		}
-	}
-	const ANGULAR_VELOCITY_STOP_THRESHOLD: f32 = 0.001;
-	fn apply_angular_momentum(&mut self, info: &FrameInfo, settings: MomentumSettings) {
-		let Some((axis, angle)) = &mut self.angular_velocity else {
-			return;
-		};
-		let delta = info.delta;
-		if *angle < Self::ANGULAR_VELOCITY_STOP_THRESHOLD {
-			self.angular_velocity.take();
-		} else {
-			*angle *= (1.0 - settings.drag * delta).clamp(0.0, 1.0);
-			self.pose = Affine3A::from_rotation_translation(
-				Quat::from_axis_angle(*axis, *angle * delta),
-				Vec3::ZERO,
-			) * self.pose;
-			trace!(?axis, angle, "angular momentum");
-		}
-	}
-
-	pub fn linear_velocity(&self) -> Option<Vec3> {
-		self.linear_velocity
-	}
-	pub fn linear_speed(&self) -> Option<f32> {
-		self.linear_velocity.map(|v| v.length())
-	}
-	pub fn cancel_linear_velocity(&mut self) {
-		self.linear_velocity.take();
-	}
-	pub fn just_stopped_moving(&self) -> bool {
-		!self.grab_action.actor_acting()
-			&& self
-				.linear_velocity
-				.is_some_and(|v| v.length_squared() < Self::LINEAR_VELOCITY_STOP_THRESHOLD)
-	}
-	pub fn angular_velocity(&self) -> Option<(Vec3, f32)> {
-		self.angular_velocity
-	}
-	pub fn cancel_angular_velocity(&mut self) {
-		self.angular_velocity.take();
-	}
-	pub fn just_stopped_rotating(&self) -> bool {
-		!self.grab_action.actor_acting()
-			&& self
-				.angular_velocity
-				.is_some_and(|(_, a)| a < Self::ANGULAR_VELOCITY_STOP_THRESHOLD)
 	}
 
 	pub fn field(&self) -> &Field {
@@ -326,7 +241,6 @@ impl Grabbable {
 			let grab_rotation = snap_grab_rotation(actor);
 			let grab_pose = Affine3A::from_rotation_translation(grab_rotation, grab_position);
 			self.relative_transform = grab_pose.inverse() * self.pose;
-			self.prev_pose = self.pose;
 		}
 
 		if let Some(actor) = self.grab_action.actor().cloned() {
@@ -374,43 +288,6 @@ impl Grabbable {
 			self.relative_transform = Affine3A::IDENTITY;
 		}
 		true
-	}
-}
-impl FrameSensitive for Grabbable {
-	fn frame(&mut self, info: &FrameInfo) {
-		if self.grab_action.actor_acting() {
-			let delta = info.delta;
-			let velocity = self.pose * self.prev_pose.inverse();
-			let (_, angular_velocity, linear_velocity) = velocity.to_scale_rotation_translation();
-			if let Some(momentum_settings) = &self.settings.linear_momentum {
-				let above_threshold =
-					linear_velocity.length_squared() > momentum_settings.threshold.powf(2.0);
-				self.linear_velocity = above_threshold.then(|| linear_velocity / delta);
-			}
-			if let Some(momentum_settings) = &self.settings.angular_momentum {
-				let (axis, angle) = angular_velocity.to_axis_angle();
-				let above_threshold = angle > momentum_settings.threshold;
-				self.angular_velocity = above_threshold.then(|| (axis, angle / delta));
-			}
-			self.prev_pose = self.pose;
-		}
-		if !self.grab_action.actor_acting() {
-			if let Some(settings) = self.settings.linear_momentum {
-				self.apply_linear_momentum(info, settings);
-			}
-			if let Some(settings) = self.settings.angular_momentum {
-				self.apply_angular_momentum(info, settings);
-			}
-
-			if self.linear_velocity.is_some() || self.angular_velocity.is_some() {
-				self.prev_pose = self.pose;
-				let (_, rotation, translation) = self.pose.to_scale_rotation_translation();
-				let _ = self.content_parent.set_transform(
-					self.pose_ref_space().clone(),
-					Transform::from_translation_rotation(translation, rotation),
-				);
-			}
-		}
 	}
 }
 impl VisualDebug for Grabbable {
