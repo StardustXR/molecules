@@ -1,5 +1,3 @@
-#![allow(clippy::mutable_key_type)]
-
 pub mod accent_color;
 pub mod button;
 pub mod container;
