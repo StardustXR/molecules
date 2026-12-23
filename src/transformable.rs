@@ -150,8 +150,6 @@ impl TransformableInterfaces {
 			None
 		};
 		let _translatable_node = if translation
-			&& rotation
-			&& scale
 			&& let Ok(v) = TranslatableInner(core.clone()).to_service()
 			&& let Ok(v) = QueryableExt::add_interface(obj, v.proxy())
 				.await
