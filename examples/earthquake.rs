@@ -158,9 +158,7 @@ impl Movable {
 	}
 
 	fn set(&self, root: &SpatialRef, to: Vec3) {
-		let _ = self
-			.translatable
-			.set_relative_translation(root.clone(), to.into());
+		let _ = self.translatable.set_translation(root.clone(), to.into());
 	}
 }
 
@@ -205,7 +203,7 @@ impl ZoneQueryHandlerHandler for Epicenter {
 		&self,
 		_ctx: gluon_ipc::Context,
 		_obj: QueryableId,
-		_relative_position: Vec3F,
+		_position: Vec3F,
 		_spatial_info: FieldSample,
 	) {
 	}

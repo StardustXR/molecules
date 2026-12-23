@@ -743,9 +743,9 @@ fn call(
 			let t = proxy::<tf::Translatable>(found, id)?;
 			let v = Vec3::new(x, y, z).into();
 			sent(if offset {
-				t.offset_relative_translation(root, v)
+				t.offset_translation(root, v)
 			} else {
-				t.set_relative_translation(root, v)
+				t.set_translation(root, v)
 			})?;
 			Ok(format!("translated {id}"))
 		}
@@ -759,9 +759,9 @@ fn call(
 			let t = proxy::<tf::Rotatable>(found, id)?;
 			let q = euler(&[x, y, z]).into();
 			sent(if offset {
-				t.offset_relative_rotation(root, q)
+				t.offset_rotation(root, q)
 			} else {
-				t.set_relative_rotation(root, q)
+				t.set_rotation(root, q)
 			})?;
 			Ok(format!("rotated {id}"))
 		}
@@ -775,9 +775,9 @@ fn call(
 			let t = proxy::<tf::Scalable>(found, id)?;
 			let v = Vec3::new(x, y, z).into();
 			sent(if offset {
-				t.offset_relative_scale(root, v)
+				t.offset_scale(root, v)
 			} else {
-				t.set_relative_scale(root, v)
+				t.set_scale(root, v)
 			})?;
 			Ok(format!("scaled {id}"))
 		}
@@ -795,9 +795,9 @@ fn call(
 				orientation: rot.map_or(Quat::IDENTITY, |r| euler(&r)).into(),
 			};
 			sent(if offset {
-				t.offset_relative_pose(root, pose)
+				t.offset_pose(root, pose)
 			} else {
-				t.set_relative_pose(root, pose)
+				t.set_pose(root, pose)
 			})?;
 			Ok(format!("posed {id}"))
 		}
@@ -883,7 +883,7 @@ async fn animate(
 		} else {
 			(p0 + offset, spin * q0)
 		};
-		let _ = target.set_relative_pose(
+		let _ = target.set_pose(
 			root.clone(),
 			Posef {
 				position: p.into(),

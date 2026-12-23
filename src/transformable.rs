@@ -213,29 +213,31 @@ struct TransformableCore {
 	si: SpatialInterface,
 }
 impl TransformableCore {
-	async fn offset(&self, reference: SpatialRef, offset: PartialTransform) {
-		let _order = self.write_order.lock().await;
-		let Ok(Ok(v)) = self
+	/// where the reference is in the reference space, and where the target is in the reference
+	async fn locate(&self, reference: SpatialRef) -> Option<(Transform, Transform)> {
+		let v = self
 			.si
 			.get_transform(self.reference_space.clone(), reference)
 			.await
-		else {
-			return;
-		};
+			.ok()?
+			.ok()?;
 		let pending = *self.pending.borrow();
-		let transform = if let Some(t) = pending {
-			t
-		} else {
-			let Ok(Ok(v)) = self
+		let transform = match pending {
+			Some(t) => t,
+			None => self
 				.si
 				.get_transform(self.reference_space.clone(), self.target_spatial.clone())
 				.await
-			else {
-				return;
-			};
-			v
+				.ok()?
+				.ok()?,
 		};
-		let current = v.inverse() * transform;
+		Some((v, v.inverse() * transform))
+	}
+	async fn offset(&self, reference: SpatialRef, offset: PartialTransform) {
+		let _order = self.write_order.lock().await;
+		let Some((v, current)) = self.locate(reference).await else {
+			return;
+		};
 		let transform = v * Transform {
 			translation: (Vec3::from(current.translation)
 				+ offset.translation.map_or(Vec3::ZERO, Vec3::from))
@@ -249,14 +251,14 @@ impl TransformableCore {
 	}
 	async fn set(&self, reference: SpatialRef, transform: PartialTransform) {
 		let _order = self.write_order.lock().await;
-		let Ok(Ok(v)) = self
-			.si
-			.get_transform(self.reference_space.clone(), reference)
-			.await
-		else {
+		let Some((v, current)) = self.locate(reference).await else {
 			return;
 		};
-		let transform = v * transform;
+		let transform = v * Transform {
+			translation: transform.translation.unwrap_or(current.translation),
+			rotation: transform.rotation.unwrap_or(current.rotation),
+			scale: transform.scale.unwrap_or(current.scale),
+		};
 		self.pending.send_replace(Some(transform));
 	}
 }
@@ -298,31 +300,31 @@ transformable!(
 	TranslatableInner,
 	TranslatableHandler,
 	Vec3F,
-	offset_relative_translation,
-	set_relative_translation,
+	offset_translation,
+	set_translation,
 	PartialTransform::from_translation
 );
 transformable!(
 	RotatableInner,
 	RotatableHandler,
 	QuatF,
-	offset_relative_rotation,
-	set_relative_rotation,
+	offset_rotation,
+	set_rotation,
 	PartialTransform::from_rotation
 );
 transformable!(
 	ScalableInner,
 	ScalableHandler,
 	Vec3F,
-	offset_relative_scale,
-	set_relative_scale,
+	offset_scale,
+	set_scale,
 	PartialTransform::from_scale
 );
 transformable!(
 	PoseableInner,
 	PoseableHandler,
 	Posef,
-	offset_relative_pose,
-	set_relative_pose,
+	offset_pose,
+	set_pose,
 	|pose: Posef| PartialTransform::from_translation_rotation(pose.position, pose.orientation)
 );

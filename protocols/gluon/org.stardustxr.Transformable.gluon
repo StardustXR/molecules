@@ -12,31 +12,31 @@ interface Transformable {
 /// Interface for moving other objects
 interface Translatable {
 	/// Move this object by this offset relative to the provided spatialref (adds to the existing transform)
-	offset_relative_translation(reference: Ref<spatial::SpatialRef>, offset: types::Vec3f)
+	offset_translation(reference: Ref<spatial::SpatialRef>, offset: types::Vec3f)
 	/// Set the translation of this object relative to the provided spatialref
-	set_relative_translation(reference: Ref<spatial::SpatialRef>, translation: types::Vec3f)
+	set_translation(reference: Ref<spatial::SpatialRef>, translation: types::Vec3f)
 }
 
 /// Interface for moving other objects
 interface Rotatable {
 	/// Rotate this object by this offset relative to the provided spatialref (adds to the existing transform)
-	offset_relative_rotation(reference: Ref<spatial::SpatialRef>, offset: types::Quatf)
+	offset_rotation(reference: Ref<spatial::SpatialRef>, offset: types::Quatf)
 	/// Set the rotation of this object relative to the provided spatialref
-	set_relative_rotation(reference: Ref<spatial::SpatialRef>, rotation: types::Quatf)
+	set_rotation(reference: Ref<spatial::SpatialRef>, rotation: types::Quatf)
 }
 
 /// Interface for moving other objects
 interface Scalable {
 	/// Scale this object by this offset relative to the provided spatialref (adds to the existing transform)
-	offset_relative_scale(reference: Ref<spatial::SpatialRef>, offset: types::Vec3f)
+	offset_scale(reference: Ref<spatial::SpatialRef>, offset: types::Vec3f)
 	/// Set the scale of this object relative to the provided spatialref
-	set_relative_scale(reference: Ref<spatial::SpatialRef>, scale: types::Vec3f)
+	set_scale(reference: Ref<spatial::SpatialRef>, scale: types::Vec3f)
 }
 
 /// Interface for moving other objects
 interface Poseable {
 	/// Offset the pose of this object by this offset relative to the provided spatialref (adds to the existing transform)
-	offset_relative_pose(reference: Ref<spatial::SpatialRef>, offset: types::Posef)
+	offset_pose(reference: Ref<spatial::SpatialRef>, offset: types::Posef)
 	/// Set the pose of this object relative to the provided spatialref
-	set_relative_pose(reference: Ref<spatial::SpatialRef>, pose: types::Posef)
+	set_pose(reference: Ref<spatial::SpatialRef>, pose: types::Posef)
 }

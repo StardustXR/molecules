@@ -268,7 +268,7 @@ impl gluon_ipc::RefExt for Translatable {
 }
 impl Translatable {
     ///Move this object by this offset relative to the provided spatialref (adds to the existing transform)
-    pub fn offset_relative_translation(
+    pub fn offset_translation(
         &self,
         reference: impl Into<stardust_xr_protocol::spatial::SpatialRef>,
         offset: stardust_xr_protocol::types::proxies::Vec3F,
@@ -276,8 +276,8 @@ impl Translatable {
         let reference: stardust_xr_protocol::spatial::SpatialRef = reference.into();
         let offset: stardust_xr_protocol::types::proxied::Vec3F = offset.into();
         tracing::trace!(
-            interface = "Translatable", method = "offset_relative_translation", ?
-            reference, ? offset, "→"
+            interface = "Translatable", method = "offset_translation", ? reference, ?
+            offset, "→"
         );
         let mut gluon_builder = gluon_ipc::DataBuilder::new();
         reference.write(&mut gluon_builder)?;
@@ -286,7 +286,7 @@ impl Translatable {
         Ok(())
     }
     ///Set the translation of this object relative to the provided spatialref
-    pub fn set_relative_translation(
+    pub fn set_translation(
         &self,
         reference: impl Into<stardust_xr_protocol::spatial::SpatialRef>,
         translation: stardust_xr_protocol::types::proxies::Vec3F,
@@ -295,8 +295,8 @@ impl Translatable {
         let translation: stardust_xr_protocol::types::proxied::Vec3F = translation
             .into();
         tracing::trace!(
-            interface = "Translatable", method = "set_relative_translation", ? reference,
-            ? translation, "→"
+            interface = "Translatable", method = "set_translation", ? reference, ?
+            translation, "→"
         );
         let mut gluon_builder = gluon_ipc::DataBuilder::new();
         reference.write(&mut gluon_builder)?;
@@ -338,14 +338,14 @@ impl Eq for Translatable {}
 ///Interface for moving other objects
 pub trait TranslatableHandler: gluon_ipc::Handler + Send + Sync + 'static {
     ///Move this object by this offset relative to the provided spatialref (adds to the existing transform)
-    fn offset_relative_translation(
+    fn offset_translation(
         &self,
         _ctx: gluon_ipc::Context,
         reference: stardust_xr_protocol::spatial::SpatialRef,
         offset: stardust_xr_protocol::types::proxies::Vec3F,
     ) -> impl Future<Output = ()> + Send + Sync;
     ///Set the translation of this object relative to the provided spatialref
-    fn set_relative_translation(
+    fn set_translation(
         &self,
         _ctx: gluon_ipc::Context,
         reference: stardust_xr_protocol::spatial::SpatialRef,
@@ -365,20 +365,20 @@ pub trait TranslatableHandler: gluon_ipc::Handler + Send + Sync + 'static {
                         &mut gluon_data,
                     )?;
                     tracing::trace!(
-                        interface = "Translatable", method =
-                        "offset_relative_translation", ? param_reference, param_offset =
-                        ? __wire_param_offset, "dispatching"
+                        interface = "Translatable", method = "offset_translation", ?
+                        param_reference, param_offset = ? __wire_param_offset,
+                        "dispatching"
                     );
                     let param_offset: stardust_xr_protocol::types::proxies::Vec3F = {
                         let __w = __wire_param_offset;
                         __w.into()
                     };
                     drop(gluon_data);
-                    self.offset_relative_translation(ctx, param_reference, param_offset)
+                    self.offset_translation(ctx, param_reference, param_offset)
                         .instrument(
                             tracing::trace_span!(
                                 "dispatching", interface = "Translatable", method =
-                                "offset_relative_translation", method_id = 8u32
+                                "offset_translation", method_id = 8u32
                             ),
                         )
                         .await;
@@ -389,24 +389,20 @@ pub trait TranslatableHandler: gluon_ipc::Handler + Send + Sync + 'static {
                         &mut gluon_data,
                     )?;
                     tracing::trace!(
-                        interface = "Translatable", method = "set_relative_translation",
-                        ? param_reference, param_translation = ?
-                        __wire_param_translation, "dispatching"
+                        interface = "Translatable", method = "set_translation", ?
+                        param_reference, param_translation = ? __wire_param_translation,
+                        "dispatching"
                     );
                     let param_translation: stardust_xr_protocol::types::proxies::Vec3F = {
                         let __w = __wire_param_translation;
                         __w.into()
                     };
                     drop(gluon_data);
-                    self.set_relative_translation(
-                            ctx,
-                            param_reference,
-                            param_translation,
-                        )
+                    self.set_translation(ctx, param_reference, param_translation)
                         .instrument(
                             tracing::trace_span!(
                                 "dispatching", interface = "Translatable", method =
-                                "set_relative_translation", method_id = 9u32
+                                "set_translation", method_id = 9u32
                             ),
                         )
                         .await;
@@ -489,7 +485,7 @@ impl gluon_ipc::RefExt for Rotatable {
 }
 impl Rotatable {
     ///Rotate this object by this offset relative to the provided spatialref (adds to the existing transform)
-    pub fn offset_relative_rotation(
+    pub fn offset_rotation(
         &self,
         reference: impl Into<stardust_xr_protocol::spatial::SpatialRef>,
         offset: stardust_xr_protocol::types::proxies::QuatF,
@@ -497,8 +493,8 @@ impl Rotatable {
         let reference: stardust_xr_protocol::spatial::SpatialRef = reference.into();
         let offset: stardust_xr_protocol::types::proxied::Quatf = offset.into();
         tracing::trace!(
-            interface = "Rotatable", method = "offset_relative_rotation", ? reference, ?
-            offset, "→"
+            interface = "Rotatable", method = "offset_rotation", ? reference, ? offset,
+            "→"
         );
         let mut gluon_builder = gluon_ipc::DataBuilder::new();
         reference.write(&mut gluon_builder)?;
@@ -507,7 +503,7 @@ impl Rotatable {
         Ok(())
     }
     ///Set the rotation of this object relative to the provided spatialref
-    pub fn set_relative_rotation(
+    pub fn set_rotation(
         &self,
         reference: impl Into<stardust_xr_protocol::spatial::SpatialRef>,
         rotation: stardust_xr_protocol::types::proxies::QuatF,
@@ -515,8 +511,8 @@ impl Rotatable {
         let reference: stardust_xr_protocol::spatial::SpatialRef = reference.into();
         let rotation: stardust_xr_protocol::types::proxied::Quatf = rotation.into();
         tracing::trace!(
-            interface = "Rotatable", method = "set_relative_rotation", ? reference, ?
-            rotation, "→"
+            interface = "Rotatable", method = "set_rotation", ? reference, ? rotation,
+            "→"
         );
         let mut gluon_builder = gluon_ipc::DataBuilder::new();
         reference.write(&mut gluon_builder)?;
@@ -558,14 +554,14 @@ impl Eq for Rotatable {}
 ///Interface for moving other objects
 pub trait RotatableHandler: gluon_ipc::Handler + Send + Sync + 'static {
     ///Rotate this object by this offset relative to the provided spatialref (adds to the existing transform)
-    fn offset_relative_rotation(
+    fn offset_rotation(
         &self,
         _ctx: gluon_ipc::Context,
         reference: stardust_xr_protocol::spatial::SpatialRef,
         offset: stardust_xr_protocol::types::proxies::QuatF,
     ) -> impl Future<Output = ()> + Send + Sync;
     ///Set the rotation of this object relative to the provided spatialref
-    fn set_relative_rotation(
+    fn set_rotation(
         &self,
         _ctx: gluon_ipc::Context,
         reference: stardust_xr_protocol::spatial::SpatialRef,
@@ -585,7 +581,7 @@ pub trait RotatableHandler: gluon_ipc::Handler + Send + Sync + 'static {
                         &mut gluon_data,
                     )?;
                     tracing::trace!(
-                        interface = "Rotatable", method = "offset_relative_rotation", ?
+                        interface = "Rotatable", method = "offset_rotation", ?
                         param_reference, param_offset = ? __wire_param_offset,
                         "dispatching"
                     );
@@ -594,11 +590,11 @@ pub trait RotatableHandler: gluon_ipc::Handler + Send + Sync + 'static {
                         __w.into()
                     };
                     drop(gluon_data);
-                    self.offset_relative_rotation(ctx, param_reference, param_offset)
+                    self.offset_rotation(ctx, param_reference, param_offset)
                         .instrument(
                             tracing::trace_span!(
                                 "dispatching", interface = "Rotatable", method =
-                                "offset_relative_rotation", method_id = 8u32
+                                "offset_rotation", method_id = 8u32
                             ),
                         )
                         .await;
@@ -609,7 +605,7 @@ pub trait RotatableHandler: gluon_ipc::Handler + Send + Sync + 'static {
                         &mut gluon_data,
                     )?;
                     tracing::trace!(
-                        interface = "Rotatable", method = "set_relative_rotation", ?
+                        interface = "Rotatable", method = "set_rotation", ?
                         param_reference, param_rotation = ? __wire_param_rotation,
                         "dispatching"
                     );
@@ -618,11 +614,11 @@ pub trait RotatableHandler: gluon_ipc::Handler + Send + Sync + 'static {
                         __w.into()
                     };
                     drop(gluon_data);
-                    self.set_relative_rotation(ctx, param_reference, param_rotation)
+                    self.set_rotation(ctx, param_reference, param_rotation)
                         .instrument(
                             tracing::trace_span!(
                                 "dispatching", interface = "Rotatable", method =
-                                "set_relative_rotation", method_id = 9u32
+                                "set_rotation", method_id = 9u32
                             ),
                         )
                         .await;
@@ -705,7 +701,7 @@ impl gluon_ipc::RefExt for Scalable {
 }
 impl Scalable {
     ///Scale this object by this offset relative to the provided spatialref (adds to the existing transform)
-    pub fn offset_relative_scale(
+    pub fn offset_scale(
         &self,
         reference: impl Into<stardust_xr_protocol::spatial::SpatialRef>,
         offset: stardust_xr_protocol::types::proxies::Vec3F,
@@ -713,8 +709,7 @@ impl Scalable {
         let reference: stardust_xr_protocol::spatial::SpatialRef = reference.into();
         let offset: stardust_xr_protocol::types::proxied::Vec3F = offset.into();
         tracing::trace!(
-            interface = "Scalable", method = "offset_relative_scale", ? reference, ?
-            offset, "→"
+            interface = "Scalable", method = "offset_scale", ? reference, ? offset, "→"
         );
         let mut gluon_builder = gluon_ipc::DataBuilder::new();
         reference.write(&mut gluon_builder)?;
@@ -723,7 +718,7 @@ impl Scalable {
         Ok(())
     }
     ///Set the scale of this object relative to the provided spatialref
-    pub fn set_relative_scale(
+    pub fn set_scale(
         &self,
         reference: impl Into<stardust_xr_protocol::spatial::SpatialRef>,
         scale: stardust_xr_protocol::types::proxies::Vec3F,
@@ -731,8 +726,7 @@ impl Scalable {
         let reference: stardust_xr_protocol::spatial::SpatialRef = reference.into();
         let scale: stardust_xr_protocol::types::proxied::Vec3F = scale.into();
         tracing::trace!(
-            interface = "Scalable", method = "set_relative_scale", ? reference, ? scale,
-            "→"
+            interface = "Scalable", method = "set_scale", ? reference, ? scale, "→"
         );
         let mut gluon_builder = gluon_ipc::DataBuilder::new();
         reference.write(&mut gluon_builder)?;
@@ -774,14 +768,14 @@ impl Eq for Scalable {}
 ///Interface for moving other objects
 pub trait ScalableHandler: gluon_ipc::Handler + Send + Sync + 'static {
     ///Scale this object by this offset relative to the provided spatialref (adds to the existing transform)
-    fn offset_relative_scale(
+    fn offset_scale(
         &self,
         _ctx: gluon_ipc::Context,
         reference: stardust_xr_protocol::spatial::SpatialRef,
         offset: stardust_xr_protocol::types::proxies::Vec3F,
     ) -> impl Future<Output = ()> + Send + Sync;
     ///Set the scale of this object relative to the provided spatialref
-    fn set_relative_scale(
+    fn set_scale(
         &self,
         _ctx: gluon_ipc::Context,
         reference: stardust_xr_protocol::spatial::SpatialRef,
@@ -801,7 +795,7 @@ pub trait ScalableHandler: gluon_ipc::Handler + Send + Sync + 'static {
                         &mut gluon_data,
                     )?;
                     tracing::trace!(
-                        interface = "Scalable", method = "offset_relative_scale", ?
+                        interface = "Scalable", method = "offset_scale", ?
                         param_reference, param_offset = ? __wire_param_offset,
                         "dispatching"
                     );
@@ -810,11 +804,11 @@ pub trait ScalableHandler: gluon_ipc::Handler + Send + Sync + 'static {
                         __w.into()
                     };
                     drop(gluon_data);
-                    self.offset_relative_scale(ctx, param_reference, param_offset)
+                    self.offset_scale(ctx, param_reference, param_offset)
                         .instrument(
                             tracing::trace_span!(
                                 "dispatching", interface = "Scalable", method =
-                                "offset_relative_scale", method_id = 8u32
+                                "offset_scale", method_id = 8u32
                             ),
                         )
                         .await;
@@ -825,20 +819,19 @@ pub trait ScalableHandler: gluon_ipc::Handler + Send + Sync + 'static {
                         &mut gluon_data,
                     )?;
                     tracing::trace!(
-                        interface = "Scalable", method = "set_relative_scale", ?
-                        param_reference, param_scale = ? __wire_param_scale,
-                        "dispatching"
+                        interface = "Scalable", method = "set_scale", ? param_reference,
+                        param_scale = ? __wire_param_scale, "dispatching"
                     );
                     let param_scale: stardust_xr_protocol::types::proxies::Vec3F = {
                         let __w = __wire_param_scale;
                         __w.into()
                     };
                     drop(gluon_data);
-                    self.set_relative_scale(ctx, param_reference, param_scale)
+                    self.set_scale(ctx, param_reference, param_scale)
                         .instrument(
                             tracing::trace_span!(
-                                "dispatching", interface = "Scalable", method =
-                                "set_relative_scale", method_id = 9u32
+                                "dispatching", interface = "Scalable", method = "set_scale",
+                                method_id = 9u32
                             ),
                         )
                         .await;
@@ -921,7 +914,7 @@ impl gluon_ipc::RefExt for Poseable {
 }
 impl Poseable {
     ///Offset the pose of this object by this offset relative to the provided spatialref (adds to the existing transform)
-    pub fn offset_relative_pose(
+    pub fn offset_pose(
         &self,
         reference: impl Into<stardust_xr_protocol::spatial::SpatialRef>,
         offset: impl Into<stardust_xr_protocol::types::Posef>,
@@ -929,8 +922,7 @@ impl Poseable {
         let reference: stardust_xr_protocol::spatial::SpatialRef = reference.into();
         let offset: stardust_xr_protocol::types::Posef = offset.into();
         tracing::trace!(
-            interface = "Poseable", method = "offset_relative_pose", ? reference, ?
-            offset, "→"
+            interface = "Poseable", method = "offset_pose", ? reference, ? offset, "→"
         );
         let mut gluon_builder = gluon_ipc::DataBuilder::new();
         reference.write(&mut gluon_builder)?;
@@ -939,7 +931,7 @@ impl Poseable {
         Ok(())
     }
     ///Set the pose of this object relative to the provided spatialref
-    pub fn set_relative_pose(
+    pub fn set_pose(
         &self,
         reference: impl Into<stardust_xr_protocol::spatial::SpatialRef>,
         pose: impl Into<stardust_xr_protocol::types::Posef>,
@@ -947,8 +939,7 @@ impl Poseable {
         let reference: stardust_xr_protocol::spatial::SpatialRef = reference.into();
         let pose: stardust_xr_protocol::types::Posef = pose.into();
         tracing::trace!(
-            interface = "Poseable", method = "set_relative_pose", ? reference, ? pose,
-            "→"
+            interface = "Poseable", method = "set_pose", ? reference, ? pose, "→"
         );
         let mut gluon_builder = gluon_ipc::DataBuilder::new();
         reference.write(&mut gluon_builder)?;
@@ -990,14 +981,14 @@ impl Eq for Poseable {}
 ///Interface for moving other objects
 pub trait PoseableHandler: gluon_ipc::Handler + Send + Sync + 'static {
     ///Offset the pose of this object by this offset relative to the provided spatialref (adds to the existing transform)
-    fn offset_relative_pose(
+    fn offset_pose(
         &self,
         _ctx: gluon_ipc::Context,
         reference: stardust_xr_protocol::spatial::SpatialRef,
         offset: stardust_xr_protocol::types::Posef,
     ) -> impl Future<Output = ()> + Send + Sync;
     ///Set the pose of this object relative to the provided spatialref
-    fn set_relative_pose(
+    fn set_pose(
         &self,
         _ctx: gluon_ipc::Context,
         reference: stardust_xr_protocol::spatial::SpatialRef,
@@ -1015,15 +1006,15 @@ pub trait PoseableHandler: gluon_ipc::Handler + Send + Sync + 'static {
                     let param_reference = gluon_ipc::Convertable::read(&mut gluon_data)?;
                     let param_offset = gluon_ipc::Convertable::read(&mut gluon_data)?;
                     tracing::trace!(
-                        interface = "Poseable", method = "offset_relative_pose", ?
+                        interface = "Poseable", method = "offset_pose", ?
                         param_reference, ? param_offset, "dispatching"
                     );
                     drop(gluon_data);
-                    self.offset_relative_pose(ctx, param_reference, param_offset)
+                    self.offset_pose(ctx, param_reference, param_offset)
                         .instrument(
                             tracing::trace_span!(
                                 "dispatching", interface = "Poseable", method =
-                                "offset_relative_pose", method_id = 8u32
+                                "offset_pose", method_id = 8u32
                             ),
                         )
                         .await;
@@ -1032,15 +1023,15 @@ pub trait PoseableHandler: gluon_ipc::Handler + Send + Sync + 'static {
                     let param_reference = gluon_ipc::Convertable::read(&mut gluon_data)?;
                     let param_pose = gluon_ipc::Convertable::read(&mut gluon_data)?;
                     tracing::trace!(
-                        interface = "Poseable", method = "set_relative_pose", ?
-                        param_reference, ? param_pose, "dispatching"
+                        interface = "Poseable", method = "set_pose", ? param_reference, ?
+                        param_pose, "dispatching"
                     );
                     drop(gluon_data);
-                    self.set_relative_pose(ctx, param_reference, param_pose)
+                    self.set_pose(ctx, param_reference, param_pose)
                         .instrument(
                             tracing::trace_span!(
-                                "dispatching", interface = "Poseable", method =
-                                "set_relative_pose", method_id = 9u32
+                                "dispatching", interface = "Poseable", method = "set_pose",
+                                method_id = 9u32
                             ),
                         )
                         .await;

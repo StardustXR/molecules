@@ -229,7 +229,7 @@ impl ZoneQueryHandlerHandler for ZoneQueryCache {
 		field: FieldRef,
 		_spatial: SpatialRef,
 		interfaces: Vec<QueriedInterface>,
-		_relative_position: Vec3F,
+		_position: Vec3F,
 		spatial_info: FieldSample,
 	) {
 		self.0
@@ -247,7 +247,7 @@ impl ZoneQueryHandlerHandler for ZoneQueryCache {
 		&self,
 		_ctx: Context,
 		obj: QueryableId,
-		_relative_position: Vec3F,
+		_position: Vec3F,
 		spatial_info: FieldSample,
 	) {
 		self.0.on_value_changed(&obj, spatial_info).await;
