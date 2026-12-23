@@ -1,4 +1,3 @@
-use glam::{Quat, Vec3, vec3};
 use stardust_xr_fusion::{
 	Result,
 	client::{Client, ClientHandler},
@@ -11,7 +10,7 @@ use stardust_xr_fusion::{
 };
 use stardust_xr_molecules::{
 	UIElement,
-	container::{Containable, Container},
+	container::Container,
 	grabbable::{Grabbable, GrabbableSettings, PointerMode},
 	input_action::InputSnapshot,
 	lines::{LineExt, shape},
@@ -32,29 +31,25 @@ struct GrabBox {
 impl GrabBox {
 	async fn new<H: ClientHandler>(
 		client: &Client<H>,
-		parent: SpatialRef,
-		position: Vec3,
+		content: Spatial,
+		parent: Option<SpatialRef>,
+		containable: bool,
 		size: [f32; 3],
 		color: Color,
 	) -> Result<Self> {
-		let (content, _) = Spatial::new(client, &parent, Transform::IDENTITY).await?;
 		let (field, _) = Field::new(client, &content, Shape::Box { size: size.into() }).await?;
-
-		let mut grabbable = Grabbable::new(
+		let grabbable = Grabbable::new(
 			client,
+			content.clone(),
 			parent,
-			Transform::from_translation(position),
 			field.clone(),
 			GrabbableSettings {
 				pointer_mode: PointerMode::Move,
+				containable,
 				..Default::default()
 			},
 		)
 		.await?;
-		grabbable.set_pose(position, Quat::IDENTITY);
-		let content_parent = grabbable.content_parent().spatial_ref().await?;
-		content.set_parent(content_parent.clone())?;
-		content.set_transform(content_parent, Transform::IDENTITY)?;
 
 		let outline: Vec<Line> = shape(Shape::Box { size: size.into() })
 			.into_iter()
@@ -166,14 +161,19 @@ async fn main() {
 		.with_env_filter(EnvFilter::from_default_env())
 		.init();
 	let (client, root) = Client::connect(&[]).await.unwrap();
-	let (_root_spatial, root_ref) = Spatial::new(&client, &root.spatial_ref, Transform::IDENTITY)
-		.await
-		.unwrap();
 
+	let (container_spatial, _) = Spatial::new(
+		&client,
+		&root.spatial_ref,
+		Transform::from_translation([0.0, 0.0, -0.5]),
+	)
+	.await
+	.unwrap();
 	let mut container_box = GrabBox::new(
 		&client,
-		root_ref.clone(),
-		vec3(0.0, 0.0, -0.5),
+		container_spatial,
+		Some(root.spatial_ref.clone()),
+		false,
 		[0.3; 3],
 		rgba_linear!(0.0, 0.75, 1.0, 1.0),
 	)
@@ -188,41 +188,23 @@ async fn main() {
 	.unwrap();
 	let _container = Container::new(&container_queryable).await.unwrap();
 
-	let (containable_root, containable_root_ref) =
-		Spatial::new_floating(&client, &root_ref, Transform::IDENTITY)
-			.await
-			.unwrap();
+	let (containable_spatial, _) = Spatial::new_floating(
+		&client,
+		&root.spatial_ref,
+		Transform::from_translation([0.0, 0.25, -0.5]),
+	)
+	.await
+	.unwrap();
 	let mut containable_box = GrabBox::new(
 		&client,
-		containable_root_ref,
-		vec3(0.0, 0.25, -0.5),
+		containable_spatial,
+		None,
+		true,
 		[0.05; 3],
 		rgba_linear!(1.0, 0.5, 0.0, 1.0),
 	)
 	.await
 	.unwrap();
-	let containable = Containable::new(
-		&client,
-		containable_root,
-		None,
-		containable_box
-			.grabbable
-			.content_parent()
-			.spatial_ref()
-			.await
-			.unwrap(),
-		|containers| {
-			containers
-				.values()
-				.filter(|(sample, _)| sample.distance < 0.0)
-				.max_by(|(a, _), (b, _)| a.distance.total_cmp(&b.distance))
-				.map(|(_, spatial)| spatial.clone())
-		},
-	)
-	.await
-	.unwrap();
-
-	containable.set_auto_reparent(false);
 
 	let mut frame_receiver = client.frame_receiver();
 	loop {
@@ -230,8 +212,5 @@ async fn main() {
 
 		container_box.update();
 		containable_box.update();
-		if containable_box.grabbable.grab_action().actor_stopped() {
-			containable.reparent().await;
-		}
 	}
 }

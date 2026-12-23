@@ -48,7 +48,7 @@ impl Containable {
 			original_parent: original_parent.into(),
 			spatial: containable_spatial,
 			evaluator: Box::new(evaluator),
-			current_container: Mutex::new(None),
+			current_container: std::sync::Mutex::new(None),
 			auto_reparent: AtomicBool::new(true),
 			containers: Mutex::new(FxHashMap::default()),
 		})?;
@@ -79,6 +79,11 @@ impl Containable {
 	pub async fn reparent(&self) {
 		self.0.reparent().await;
 	}
+	/// call this when you've reparented the spatial yourself, so it isn't thought to still be
+	/// in the container it was in
+	pub fn detach(&self) {
+		self.0.current_container.lock().unwrap().take();
+	}
 	/// the tightest container the point is actually inside of, the default pick for a [`Containable`]
 	pub fn eval_innermost_container(containers: &Containers) -> Option<SpatialRef> {
         containers
@@ -98,7 +103,7 @@ struct ContainableInner {
 	original_parent: Option<SpatialRef>,
 	spatial: Spatial,
 	evaluator: Evaluator,
-	current_container: Mutex<Option<SpatialRef>>,
+	current_container: std::sync::Mutex<Option<SpatialRef>>,
 	auto_reparent: AtomicBool,
 	containers: Mutex<FxHashMap<QueryableId, (FieldSample, SpatialRef)>>,
 }
@@ -111,7 +116,7 @@ impl ContainableInner {
 
 	async fn reparent(&self) {
 		let containers = self.containers.lock().await;
-		let mut current_container = self.current_container.lock().await;
+		let mut current_container = self.current_container.lock().unwrap();
 		let target_spatial = (self.evaluator)(&containers);
 		if target_spatial.as_ref() != current_container.as_ref() {
 			let new_spatial = target_spatial
@@ -166,7 +171,7 @@ impl PointsQueryHandlerHandler for ContainableInner {
 			.map(|(_, spatial)| spatial);
 		// losing the container we're actually in can't wait on auto_reparent, there's
 		// nothing left to hold onto
-		if left.is_some() && *self.current_container.lock().await == left {
+		if left.is_some() && *self.current_container.lock().unwrap() == left {
 			self.reparent().await;
 		} else {
 			self.attempt_reparent().await;

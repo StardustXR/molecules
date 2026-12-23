@@ -21,13 +21,11 @@ async fn main() {
 	let (client, root) = Client::connect(&[&project_local_resources!("res")])
 		.await
 		.unwrap();
-	let (_root_spatial, root_ref) = Spatial::new(&client, &root.spatial_ref, Transform::IDENTITY)
-		.await
-		.unwrap();
 
-	let (content_spatial, content_ref) = Spatial::new(&client, &root_ref, Transform::IDENTITY)
-		.await
-		.unwrap();
+	let (content_spatial, content_ref) =
+		Spatial::new_floating(&client, &root.spatial_ref, Transform::IDENTITY)
+			.await
+			.unwrap();
 
 	let _model = Model::new(
 		&client,
@@ -61,8 +59,8 @@ async fn main() {
 
 	let mut grabbable = Grabbable::new(
 		&client,
-		root_ref,
-		Transform::IDENTITY,
+		content_spatial,
+		None,
 		field,
 		GrabbableSettings {
 			pointer_mode: PointerMode::Move,
@@ -71,8 +69,6 @@ async fn main() {
 	)
 	.await
 	.unwrap();
-	let content_parent = grabbable.content_parent().spatial_ref().await.unwrap();
-	content_spatial.set_parent(content_parent).unwrap();
 	grabbable.set_debug(Some(DebugSettings::default()));
 
 	let mut frame_receiver = client.frame_receiver();
