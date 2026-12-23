@@ -20,6 +20,7 @@ use stardust_xr_fusion::{
 	spatial_query::{
 		Point, PointsQuery, PointsQueryHandle, PointsQueryHandler, PointsQueryHandlerHandler,
 	},
+	suis::InputHandler,
 	types::{Posef, Vec3F, rgba_linear},
 };
 use stardust_xr_molecules_protocols::{
@@ -250,10 +251,11 @@ impl Command {
 	}
 }
 
-const INTERFACES: [&str; 11] = [
+const INTERFACES: [&str; 12] = [
 	<container::Container as Interface>::ID,
 	<derezzable::Derezzable as Interface>::ID,
 	<environment::Environment as Interface>::ID,
+	InputHandler::QUERY_INTERFACE,
 	<keyboard_handler::KeyboardHandler as Interface>::ID,
 	<legible::Legible as Interface>::ID,
 	<mouse_handler::MouseHandler as Interface>::ID,
@@ -1229,6 +1231,10 @@ fn degrees(t: &Transform) -> String {
 	format!("[{:.1}, {:.1}, {:.1}]", e.x, e.y, e.z)
 }
 fn short(id: &str) -> &str {
+	// just Handler doesn't say what it's for
+	if id == InputHandler::QUERY_INTERFACE {
+		return "InputHandler";
+	}
 	id.rsplit('.').next().unwrap_or(id)
 }
 fn identity() -> Transform {
