@@ -1040,8 +1040,8 @@ async fn photo(
 		.map(0, 0, w, h, |m| {
 			let stride = m.stride() as usize;
 			(0..h as usize)
-				.flat_map(|y| m.buffer()[y * stride..][..w as usize * 4].chunks_exact(4))
-				.flat_map(|p| [p[0], p[1], p[2]])
+				.flat_map(|y| m.buffer()[y * stride..][..w as usize * 4].as_chunks().0)
+				.flat_map(|&[r, g, b, _]| [r, g, b])
 				.collect::<Vec<u8>>()
 		})
 		.map_err(|e| e.to_string())?;
